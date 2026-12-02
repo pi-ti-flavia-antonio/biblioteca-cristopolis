@@ -13,6 +13,7 @@
     <script src="{{ url_for('static', filename='js/confirmar.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/carteirinha.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/foto.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/instituicao.js') }}" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -40,6 +41,7 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="sidebar__link sidebar__sair">Sair</button>
                 </form>
+                <p class="sidebar__versao">Versão {{ versao }}</p>
             </div>
             {% endif %}
         </nav>

@@ -17,6 +17,7 @@ def _formulario(erros=None, id_usuario=None, id_livro=None):
         usuario=usuarios_repository.obter(id_usuario) if id_usuario else None,
         livro=livros_repository.obter(id_livro) if id_livro else None,
         prazo_dias=repository.PRAZO_PADRAO_DIAS,
+        prazo_estendido_dias=repository.PRAZO_ESTENDIDO_DIAS,
     )
     return resposta, (400 if erros else 200)
 

@@ -32,6 +32,8 @@ def _atualizar_bancos_antigos(db):
         ("livro", "edicao", "TEXT"),
         ("funcionario", "email_recuperacao", "TEXT"),
         ("usuario", "numero_carteirinha", "INTEGER"),
+        ("usuario", "cnpj", "TEXT"),
+        ("usuario", "representante", "TEXT"),
     )
     for tabela, coluna, definicao in novas_colunas:
         colunas = {linha["name"] for linha in db.execute(f"PRAGMA table_info({tabela})")}
@@ -47,13 +49,19 @@ def _atualizar_bancos_antigos(db):
             "WHERE numero_carteirinha IS NOT NULL"
         )
 
-    # O prazo padrão passou de 30 para 15 dias: empréstimos ativos feitos com o prazo antigo
-    # ganham o novo. Só mexe nos que têm exatamente 30 dias, então repetir não altera nada.
     with db:
-        db.execute(
-            "UPDATE emprestimo SET data_devolucao_prevista = date(data_emprestimo, '+15 days') "
-            "WHERE status = 'ativo' AND date(data_devolucao_prevista) = date(data_emprestimo, '+30 days')"
-        )
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_usuario_cnpj ON usuario (cnpj) WHERE cnpj IS NOT NULL")
+
+    # O prazo padrão passou de 30 para 15 dias: empréstimos ativos feitos com o prazo antigo ganham o novo.
+    # Roda uma vez só (marcada no user_version) e não mexe em professores nem instituições, que têm 30 dias.
+    if db.execute("PRAGMA user_version").fetchone()[0] < 1:
+        with db:
+            db.execute(
+                "UPDATE emprestimo SET data_devolucao_prevista = date(data_emprestimo, '+15 days') "
+                "WHERE status = 'ativo' AND date(data_devolucao_prevista) = date(data_emprestimo, '+30 days') "
+                "AND id_usuario NOT IN (SELECT id_usuario FROM usuario WHERE tipo_usuario IN ('professor', 'instituição'))"
+            )
+            db.execute("PRAGMA user_version = 1")
 
 
 def init_db():

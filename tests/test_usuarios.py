@@ -297,3 +297,16 @@ def test_usuario_sem_cpf_aparece_com_traco_na_lista_e_na_exclusao(client, criar_
 
     assert "Maria Oliveira" in html(client.get("/usuarios"))
     assert "CPF" not in html(client.get(f"/usuarios/{id_usuario}/excluir")).split("Maria Oliveira", 1)[1].split("</p>", 1)[0]
+
+
+def test_tipo_instituicao_aparece_na_lista(client):
+    pagina = client.get("/usuarios/novo").get_data(as_text=True)
+
+    assert '<option value="instituição">Instituição</option>' in pagina
+    assert "Profissionais da Educação" not in pagina
+
+
+def test_cadastro_recusa_tipo_que_nao_existe(post):
+    resposta = post("/usuarios/novo", {**USUARIO_VALIDO, "tipo_usuario": "Escola"})
+
+    assert resposta.status_code == 400

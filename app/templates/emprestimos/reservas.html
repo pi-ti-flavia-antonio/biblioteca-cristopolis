@@ -38,7 +38,7 @@
             {% call campo_escolha(
                 "usuario", "Usuário", "usuário", url_for("usuarios.sugestoes"), "id_usuario",
                 usuario.id_usuario if usuario else "",
-                (usuario.nome ~ (" (" ~ (usuario.cpf | cpf_mascarado) ~ ")" if usuario.cpf else "")) if usuario else "",
+                (usuario.nome ~ (" (" ~ (usuario.cpf | cpf_mascarado) ~ ")" if usuario.cpf else (" (" ~ (usuario.cnpj | cnpj_mascarado) ~ ")" if usuario.cnpj else ""))) if usuario else "",
                 "Digite o nome ou o CPF", erros.id_usuario) %}
             {% endcall %}
 

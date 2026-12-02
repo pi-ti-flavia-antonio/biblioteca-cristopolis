@@ -22,7 +22,12 @@
 
         <dl class="perfil__dados">
             <div><dt>Número da carteirinha</dt><dd>{{ usuario.numero_carteirinha or "-" }}</dd></div>
+            {% if usuario.tipo_usuario == "instituição" %}
+            <div><dt>CNPJ</dt><dd>{{ (usuario.cnpj | cnpj_mascarado) or "-" }}</dd></div>
+            <div><dt>Representante da instituição</dt><dd>{{ usuario.representante or "-" }}</dd></div>
+            {% else %}
             <div><dt>CPF</dt><dd>{{ (usuario.cpf | cpf_mascarado) or "-" }}</dd></div>
+            {% endif %}
             <div><dt>Telefone</dt><dd>{{ usuario.telefone | telefone }}</dd></div>
             <div><dt>Tipo de usuário</dt><dd>{{ usuario.tipo_usuario | capitalize if usuario.tipo_usuario else "-" }}</dd></div>
             <div><dt>E-mail</dt><dd>{{ usuario.email or "-" }}</dd></div>

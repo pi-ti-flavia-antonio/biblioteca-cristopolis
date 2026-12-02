@@ -5,7 +5,8 @@ from datetime import timedelta
 from flask import Flask, render_template
 
 from . import auth, database, security
-from .texto import formatar_cpf, formatar_data, formatar_telefone, mascarar_cpf
+from .versao import VERSAO
+from .texto import formatar_cpf, formatar_data, formatar_telefone, mascarar_cnpj, mascarar_cpf
 from caminhos import caminho_banco, caminho_chave, caminho_email
 
 MENSAGENS_ERRO = {
@@ -37,6 +38,7 @@ def create_app(config=None):
     app.jinja_env.filters["telefone"] = formatar_telefone
     app.jinja_env.filters["data_br"] = formatar_data
     app.jinja_env.filters["cpf_mascarado"] = mascarar_cpf
+    app.jinja_env.filters["cnpj_mascarado"] = mascarar_cnpj
 
     from .emprestimos import reservas_repository
     from .devolucoes import devolucoes_bp
@@ -46,7 +48,7 @@ def create_app(config=None):
     from .routes import main_bp
     from .usuarios import usuarios_bp
 
-    app.context_processor(lambda: {"reservas_novas": reservas_repository.contar_novas})
+    app.context_processor(lambda: {"reservas_novas": reservas_repository.contar_novas, "versao": VERSAO})
     app.register_blueprint(main_bp)
     app.register_blueprint(livros_bp)
     app.register_blueprint(usuarios_bp)

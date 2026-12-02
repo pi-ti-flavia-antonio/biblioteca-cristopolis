@@ -2,10 +2,15 @@ from datetime import date, timedelta
 
 from ..database import get_db
 from ..texto import normalizar
+from ..usuarios.validacao import TIPO_INSTITUICAO
 
 POR_PAGINA = 25
 PRAZO_PADRAO_DIAS = 15
 LIMITE_EMPRESTIMOS_POR_PESSOA = 2
+
+# Professores e instituições pegam quantos livros precisarem e têm prazo maior para devolver.
+PRAZO_ESTENDIDO_DIAS = 30
+TIPOS_COM_CONDICAO_ESPECIAL = ("professor", TIPO_INSTITUICAO)
 
 _SELECT_EMPRESTIMOS = """
     SELECT emp.id_emprestimo, emp.id_livro, emp.data_emprestimo, emp.data_devolucao_prevista,
@@ -251,7 +256,19 @@ def usuario_ativo(id_usuario):
     return bool(linha and linha["ativo"])
 
 
+def tem_condicao_especial(id_usuario):
+    """Professor ou instituição: sem limite de livros e com prazo maior."""
+    linha = get_db().execute("SELECT tipo_usuario FROM usuario WHERE id_usuario = ?", (id_usuario,)).fetchone()
+    return bool(linha and linha["tipo_usuario"] in TIPOS_COM_CONDICAO_ESPECIAL)
+
+
+def prazo_em_dias(id_usuario):
+    return PRAZO_ESTENDIDO_DIAS if tem_condicao_especial(id_usuario) else PRAZO_PADRAO_DIAS
+
+
 def usuario_no_limite(id_usuario):
+    if tem_condicao_especial(id_usuario):
+        return False
     linha = get_db().execute(
         "SELECT COUNT(*) FROM emprestimo WHERE id_usuario = ? AND status = 'ativo'",
         (id_usuario,),
@@ -269,7 +286,7 @@ def criar(id_usuario, id_livro):
         raise UsuarioComPendencia(id_usuario)
 
     hoje = date.today()
-    prevista = hoje + timedelta(days=PRAZO_PADRAO_DIAS)
+    prevista = hoje + timedelta(days=prazo_em_dias(id_usuario))
     db = get_db()
     with db:
         cursor = db.execute(

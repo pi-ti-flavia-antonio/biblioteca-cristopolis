@@ -56,6 +56,46 @@ def mascarar_cpf(digitos):
 
 
 
+def limpar_cnpj(texto):
+    """Mantém só letras e números do CNPJ, em maiúsculas (o CNPJ novo pode ter letras)."""
+    return re.sub(r"[^0-9A-Za-z]", "", texto or "").upper()
+
+
+def cnpj_valido(cnpj):
+    """Valida um CNPJ de 14 caracteres pelos dígitos verificadores.
+
+    Vale para o CNPJ só com números e para o formato novo, com letras nas 12 primeiras posições:
+    no cálculo, cada caractere vale o seu código ASCII menos 48.
+    """
+    if len(cnpj) != 14 or not cnpj.isascii() or not cnpj.isalnum() or not cnpj[12:].isdigit() or cnpj == cnpj[0] * 14:
+        return False
+
+    def digito_verificador(parcial):
+        soma = sum((ord(c) - 48) * (2 + i % 8) for i, c in enumerate(reversed(parcial)))
+        resto = soma % 11
+        return "0" if resto < 2 else str(11 - resto)
+
+    d1 = digito_verificador(cnpj[:12])
+    d2 = digito_verificador(cnpj[:12] + d1)
+    return cnpj[12:] == d1 + d2
+
+
+def formatar_cnpj(cnpj):
+    if not cnpj or len(cnpj) != 14:
+        return cnpj or ""
+    return f"{cnpj[0:2]}.{cnpj[2:5]}.{cnpj[5:8]}/{cnpj[8:12]}-{cnpj[12:14]}"
+
+
+def mascarar_cnpj(cnpj):
+    """Oculta o CNPJ, exibindo somente os dois últimos dígitos, como no CPF."""
+    if not cnpj:
+        return ""
+    cnpj = limpar_cnpj(cnpj)
+    if len(cnpj) != 14:
+        return "***"
+    return f"**.***.***/****-{cnpj[-2:]}"
+
+
 def formatar_data(iso):
     """Converte 'aaaa-mm-dd' em 'dd/mm/aaaa' para exibição."""
     if not iso:

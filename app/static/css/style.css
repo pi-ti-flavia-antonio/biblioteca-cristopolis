@@ -345,6 +345,12 @@ button:focus-visible,
     white-space: nowrap;
 }
 
+/* Primeira coluna curta (número), sem a largura mínima das colunas de título. */
+.table td.table__estreita {
+    min-width: 0;
+    width: 1%;
+}
+
 .table__title {
     display: block;
     font-weight: 500;
@@ -856,6 +862,12 @@ button:focus-visible,
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+}
+
+.sidebar__versao {
+    padding: 0.5rem 0.75rem 0;
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.55);
 }
 
 .sidebar__usuario {

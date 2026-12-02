@@ -18,7 +18,7 @@
             {% call campo_escolha(
                 "usuario", "Usuário", "usuário", url_for("usuarios.sugestoes"), "id_usuario",
                 usuario.id_usuario if usuario else "",
-                (usuario.nome ~ (" (" ~ (usuario.cpf | cpf_mascarado) ~ ")" if usuario.cpf else "")) if usuario else "",
+                (usuario.nome ~ (" (" ~ (usuario.cpf | cpf_mascarado) ~ ")" if usuario.cpf else (" (" ~ (usuario.cnpj | cnpj_mascarado) ~ ")" if usuario.cnpj else ""))) if usuario else "",
                 "Digite o nome ou o CPF", erros.id_usuario, autofoco=True) %}
             <p class="field__hint">Funciona sem acento e com ou sem pontos no CPF.</p>
             <p class="field__hint">
@@ -40,7 +40,7 @@
             {% endcall %}
         </div>
 
-        <p class="panel__text">O prazo de devolução é de {{ prazo_dias }} dias a partir de hoje, calculado automaticamente ao confirmar.</p>
+        <p class="panel__text">O prazo de devolução é de {{ prazo_dias }} dias a partir de hoje. Para professores e instituições, é de {{ prazo_estendido_dias }} dias. A data é calculada automaticamente ao confirmar.</p>
 
         <div class="form__actions">
             <button type="submit" class="button button--primary">Registrar empréstimo</button>

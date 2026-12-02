@@ -1,10 +1,14 @@
 import re
 
-from ..texto import cpf_valido, limpar_digitos
+from ..texto import cnpj_valido, cpf_valido, formatar_cnpj, limpar_cnpj, limpar_digitos
 
-CAMPOS = ("nome", "cpf", "telefone", "tipo_usuario", "email", "endereco", "carteirinha_modo", "numero_carteirinha")
+CAMPOS = ("nome", "cpf", "cnpj", "representante", "telefone", "tipo_usuario", "email", "endereco", "carteirinha_modo", "numero_carteirinha")
 
-TIPOS_USUARIO = ("aluno", "professor", "comunidade", "responsável")
+# A instituição se cadastra com o CNPJ (opcional) e o nome de quem a representa, no lugar do CPF,
+# e não tem limite de empréstimos: pode ficar com quantos livros precisar.
+TIPO_INSTITUICAO = "instituição"
+
+TIPOS_USUARIO = ("aluno", "professor", "comunidade", "responsável", TIPO_INSTITUICAO)
 
 # Os números de 1 a 11046 são reservados para os usuários antigos, que a bibliotecária digita.
 # Os usuários novos recebem os números a partir de 11047.
@@ -67,6 +71,8 @@ def valores_do_usuario(usuario):
     return {
         "nome": usuario["nome"],
         "cpf": usuario["cpf"] or "",
+        "cnpj": formatar_cnpj(usuario["cnpj"]),
+        "representante": usuario["representante"] or "",
         "telefone": usuario["telefone"] or "",
         "tipo_usuario": usuario["tipo_usuario"] or "",
         "email": usuario["email"] or "",
@@ -134,8 +140,18 @@ def validar_usuario(valores, numero_atual=None, edicao=False):
     elif len(nome) > TAMANHO_MAX_NOME:
         erros["nome"] = f"O nome pode ter no máximo {TAMANHO_MAX_NOME} caracteres."
 
-    cpf = None
-    if valores["cpf"]:
+    cpf = cnpj = representante = None
+    if valores["tipo_usuario"] == TIPO_INSTITUICAO:
+        if valores["cnpj"]:
+            limpo = limpar_cnpj(valores["cnpj"])
+            if cnpj_valido(limpo):
+                cnpj = limpo
+            else:
+                erros["cnpj"] = "Informe um CNPJ válido, com 14 caracteres."
+        representante = valores["representante"] or None
+        if representante and len(representante) > TAMANHO_MAX_NOME:
+            erros["representante"] = f"O nome do representante pode ter no máximo {TAMANHO_MAX_NOME} caracteres."
+    elif valores["cpf"]:
         digitos = limpar_digitos(valores["cpf"])
         if cpf_valido(digitos):
             cpf = digitos
@@ -173,6 +189,8 @@ def validar_usuario(valores, numero_atual=None, edicao=False):
     dados = {
         "nome": nome,
         "cpf": cpf,
+        "cnpj": cnpj,
+        "representante": representante,
         "telefone": telefone,
         "tipo_usuario": tipo_usuario,
         "email": email,

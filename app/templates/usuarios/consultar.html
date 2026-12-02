@@ -11,7 +11,7 @@
 <section class="panel" aria-labelledby="usuarios-heading">
     <h2 id="usuarios-heading" class="visually-hidden">Usuários</h2>
 
-    {{ barra_busca(url_for('usuarios.sugestoes', inativos=1), "usuário", "Buscar usuário", "Buscar por nome, CPF ou carteirinha", termo, url_for('usuarios.consultar')) }}
+    {{ barra_busca(url_for('usuarios.sugestoes', inativos=1), "usuário", "Buscar usuário", "Buscar por nome, CPF, CNPJ ou carteirinha", termo, url_for('usuarios.consultar')) }}
 
     <p class="panel__text">
         {% if so_inativos %}
@@ -31,7 +31,7 @@
                 <tr>
                     <th scope="col">Carteirinha</th>
                     <th scope="col">Nome</th>
-                    <th scope="col">CPF</th>
+                    <th scope="col">CPF / CNPJ</th>
                     <th scope="col">Telefone</th>
                     <th scope="col">Tipo</th>
                     <th scope="col"><span class="visually-hidden">Ações</span></th>
@@ -40,12 +40,13 @@
             <tbody>
                 {% for usuario in usuarios %}
                 <tr>
-                    <td class="table__nowrap">{{ usuario.numero_carteirinha or "-" }}</td>
+                    <td class="table__nowrap table__estreita">{{ usuario.numero_carteirinha or "-" }}</td>
                     <td>
                         <span class="table__title{% if usuario.tem_foto %} table__title--foto{% endif %}">{% if usuario.tem_foto %}<img class="usuario-miniatura" src="{{ url_for('usuarios.foto', usuario_id=usuario.id_usuario) }}" alt="">{% endif %}<a href="{{ url_for('usuarios.ver', usuario_id=usuario.id_usuario) }}">{{ usuario.nome }}</a>{% if not usuario.ativo %} <span class="badge badge--neutral">Inativo</span>{% endif %}</span>
+                        {% if usuario.representante %}<span class="table__subtitle">Representante: {{ usuario.representante }}</span>{% endif %}
                         {% if usuario.email %}<span class="table__subtitle">{{ usuario.email }}</span>{% endif %}
                     </td>
-                    <td class="table__nowrap">{{ (usuario.cpf | cpf_mascarado) or "-" }}</td>
+                    <td class="table__nowrap">{{ (usuario.cnpj | cnpj_mascarado) or (usuario.cpf | cpf_mascarado) or "-" }}</td>
                     <td class="table__nowrap">{{ usuario.telefone | telefone }}</td>
                     <td>{{ usuario.tipo_usuario or "-" }}</td>
                     <td class="table__actions">

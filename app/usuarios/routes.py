@@ -3,13 +3,26 @@ import math
 from flask import Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, url_for
 
 from . import repository, validacao
-from ..texto import mascarar_cpf
+from ..texto import mascarar_cnpj, mascarar_cpf
 
 usuarios_bp = Blueprint("usuarios", __name__, url_prefix="/usuarios")
 
 
 def _checar_regras_do_banco(dados, erros, usuario_atual=None):
     """Regras que dependem do que já está gravado."""
+    if dados["cnpj"]:
+        existente = repository.buscar_por_cnpj(dados["cnpj"])
+        mesmo_usuario = (
+            usuario_atual is not None
+            and existente
+            and existente["id_usuario"] == usuario_atual["id_usuario"]
+        )
+        if existente and not mesmo_usuario:
+            erros["cnpj"] = (
+                f"Este CNPJ já é de {existente['nome']}."
+                if existente["ativo"]
+                else f"Este CNPJ é de um cadastro inativo ({existente['nome']}). Reative-o na lista de usuários."
+            )
     if dados["cpf"]:
         existente = repository.buscar_por_cpf(dados["cpf"])
         mesmo_usuario = (
@@ -109,6 +122,8 @@ def sugestoes():
             "subtitulo": " · ".join(filter(None, [
                 f"Carteirinha {usuario['numero_carteirinha']}" if usuario["numero_carteirinha"] else "",
                 f"CPF {mascarar_cpf(usuario['cpf'])}" if usuario["cpf"] else "",
+                f"CNPJ {mascarar_cnpj(usuario['cnpj'])}" if usuario["cnpj"] else "",
+                f"Representante: {usuario['representante']}" if usuario["representante"] else "",
                 "" if usuario["ativo"] else "Inativo",
             ])),
         }

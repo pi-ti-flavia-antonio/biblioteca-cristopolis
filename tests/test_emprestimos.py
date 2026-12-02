@@ -1,5 +1,7 @@
 from datetime import date, timedelta
 
+import pytest
+
 from app.database import get_db
 
 
@@ -469,6 +471,7 @@ def test_emprestimos_ativos_com_prazo_antigo_de_30_dias_passam_para_15(tmp_path)
             "INSERT INTO emprestimo (data_emprestimo, data_devolucao_prevista, status, id_usuario, id_livro) VALUES (?, ?, ?, 1, 1)",
             linhas,
         )
+        banco.execute("PRAGMA user_version = 0")  # como um banco de antes da mudança do prazo
     banco.close()
 
     for _ in range(2):  # abrir de novo não pode mudar nada além da primeira vez
@@ -481,3 +484,110 @@ def test_emprestimos_ativos_com_prazo_antigo_de_30_dias_passam_para_15(tmp_path)
             (dia + timedelta(days=30)).isoformat(),
             (dia + timedelta(days=7)).isoformat(),
         ]
+
+
+# Professor e instituição: sem limite de empréstimos e com 30 dias de prazo
+
+TIPO_SEM_LIMITE = "instituição"
+
+
+def test_tipo_sem_limite_pode_pegar_mais_de_dois_livros(post, criar_usuario, criar_livro, consulta):
+    id_usuario = criar_usuario("Escola Municipal", cpf=None, tipo_usuario=TIPO_SEM_LIMITE)
+    livros = [criar_livro(f"Livro {n}", quantidade=1) for n in range(5)]
+
+    respostas = [post("/emprestimos/novo", {"id_usuario": id_usuario, "id_livro": id_livro}) for id_livro in livros]
+
+    assert [r.status_code for r in respostas] == [302] * 5
+    assert consulta("SELECT COUNT(*) AS total FROM emprestimo WHERE status = 'ativo'")[0]["total"] == 5
+
+
+def test_os_outros_tipos_continuam_com_limite_de_dois(post, criar_usuario, criar_livro):
+    for tipo in ("aluno", "comunidade", "responsável", None):
+        id_usuario = criar_usuario(f"Pessoa {tipo}", cpf=None, tipo_usuario=tipo)
+        livros = [criar_livro(f"{tipo} livro {n}", quantidade=1) for n in range(3)]
+
+        respostas = [post("/emprestimos/novo", {"id_usuario": id_usuario, "id_livro": id_livro}) for id_livro in livros]
+
+        assert [r.status_code for r in respostas] == [302, 302, 400], tipo
+
+
+def test_tipo_sem_limite_continua_sujeito_as_outras_regras(post, criar_usuario, criar_livro, consulta):
+    id_usuario = criar_usuario("Escola Ativa", cpf=None, tipo_usuario=TIPO_SEM_LIMITE)
+    livro = criar_livro("Único Exemplar", quantidade=1)
+
+    assert post("/emprestimos/novo", {"id_usuario": id_usuario, "id_livro": livro}).status_code == 302
+    sem_exemplar = post("/emprestimos/novo", {"id_usuario": id_usuario, "id_livro": livro})
+
+    assert sem_exemplar.status_code == 400
+    assert "não tem exemplares disponíveis" in html(sem_exemplar)
+    assert consulta("SELECT COUNT(*) AS total FROM emprestimo")[0]["total"] == 1
+
+
+def test_quem_ja_tem_varios_emprestimos_ainda_pode_pegar_outro(post, criar_usuario, criar_livro, registrar_emprestimo, consulta):
+    id_usuario = criar_usuario("Escola Leitora", cpf=None, tipo_usuario=TIPO_SEM_LIMITE)
+    for n in range(3):
+        registrar_emprestimo(criar_livro(f"Em casa {n}", quantidade=1), id_usuario=id_usuario)
+
+    resposta = post("/emprestimos/novo", {"id_usuario": id_usuario, "id_livro": criar_livro("Quarto livro", quantidade=1)})
+
+    assert resposta.status_code == 302
+    assert consulta("SELECT COUNT(*) AS total FROM emprestimo WHERE status = 'ativo'")[0]["total"] == 4
+
+
+@pytest.mark.parametrize("tipo", ["professor", "instituição"])
+def test_professor_e_instituicao_sem_limite_e_com_30_dias(post, criar_usuario, criar_livro, consulta, tipo):
+    id_usuario = criar_usuario("Quem Ensina", cpf=None, tipo_usuario=tipo)
+    livros = [criar_livro(f"Livro {n}", quantidade=1) for n in range(4)]
+
+    respostas = [post("/emprestimos/novo", {"id_usuario": id_usuario, "id_livro": id_livro}) for id_livro in livros]
+
+    assert [r.status_code for r in respostas] == [302] * 4
+    previstas = {linha["data_devolucao_prevista"] for linha in consulta("SELECT data_devolucao_prevista FROM emprestimo")}
+    assert previstas == {(date.today() + timedelta(days=30)).isoformat()}
+
+
+@pytest.mark.parametrize("tipo", ["aluno", "comunidade", "responsável", None])
+def test_os_outros_continuam_com_15_dias(post, criar_usuario, criar_livro, consulta, tipo):
+    id_usuario = criar_usuario("Leitor", cpf=None, tipo_usuario=tipo)
+
+    post("/emprestimos/novo", {"id_usuario": id_usuario, "id_livro": criar_livro("Um", quantidade=1)})
+
+    previstas = consulta("SELECT data_devolucao_prevista FROM emprestimo")
+    assert previstas[0]["data_devolucao_prevista"] == (date.today() + timedelta(days=15)).isoformat()
+
+
+def test_tela_do_emprestimo_explica_os_dois_prazos(client):
+    pagina = html(client.get("/emprestimos/novo"))
+
+    assert "15 dias" in pagina and "Para professores e instituições, é de 30 dias." in pagina
+
+
+@pytest.mark.parametrize("tipo", ["professor", "instituição"])
+def test_reabrir_o_sistema_nao_encurta_o_prazo_de_30_dias(app, post, criar_usuario, criar_livro, consulta, tipo):
+    from app.database import get_db, init_db
+
+    id_usuario = criar_usuario("Quem Ensina", cpf=None, tipo_usuario=tipo)
+    post("/emprestimos/novo", {"id_usuario": id_usuario, "id_livro": criar_livro("Um", quantidade=1)})
+
+    with app.app_context():
+        get_db().execute("PRAGMA user_version = 0")  # como um banco restaurado de uma cópia anterior
+        init_db()
+        init_db()
+
+    previstas = consulta("SELECT data_devolucao_prevista FROM emprestimo")
+    assert previstas[0]["data_devolucao_prevista"] == (date.today() + timedelta(days=30)).isoformat()
+
+
+def test_a_troca_do_prazo_antigo_roda_uma_vez_so(app, post, criar_usuario, criar_livro, consulta):
+    from app.database import get_db, init_db
+
+    id_usuario = criar_usuario("Leitor", cpf=None, tipo_usuario="professor")
+    post("/emprestimos/novo", {"id_usuario": id_usuario, "id_livro": criar_livro("Um", quantidade=1)})
+    with app.app_context():
+        db = get_db()
+        with db:
+            db.execute("UPDATE usuario SET tipo_usuario = 'aluno'")  # deixou de ser professor depois do empréstimo
+        init_db()
+
+    previstas = consulta("SELECT data_devolucao_prevista FROM emprestimo")
+    assert previstas[0]["data_devolucao_prevista"] == (date.today() + timedelta(days=30)).isoformat()

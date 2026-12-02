@@ -1,11 +1,11 @@
 from ..database import get_db
-from ..texto import limpar_digitos, normalizar
+from ..texto import limpar_cnpj, limpar_digitos, normalizar
 from .validacao import ULTIMO_NUMERO_RESERVADO
 
 POR_PAGINA = 25
 
 _SELECT_USUARIOS = """
-    SELECT id_usuario, nome, cpf, telefone, email, endereco, tipo_usuario, ativo, numero_carteirinha,
+    SELECT id_usuario, nome, cpf, cnpj, representante, telefone, email, endereco, tipo_usuario, ativo, numero_carteirinha,
            EXISTS (SELECT 1 FROM usuario_foto WHERE usuario_foto.id_usuario = usuario.id_usuario) AS tem_foto
       FROM usuario
 """
@@ -29,12 +29,14 @@ def _filtro_busca(termo, incluir_inativos=False):
 
     termo = termo.strip()
     if termo:
-        busca = ["normalizar(nome) LIKE :texto ESCAPE '\\'"]
+        busca = ["normalizar(nome) LIKE :texto ESCAPE '\\'", "normalizar(representante) LIKE :texto ESCAPE '\\'"]
         parametros["texto"] = f"%{_escapar_like(normalizar(termo))}%"
         digitos = limpar_digitos(termo)
         if len(digitos) >= 3:
             busca.append("cpf LIKE :cpf")
             parametros["cpf"] = f"%{digitos}%"
+            busca.append("cnpj LIKE :cnpj")
+            parametros["cnpj"] = f"%{limpar_cnpj(termo)}%"
         if termo.isdigit():
             busca.append("numero_carteirinha = :carteirinha")
             parametros["carteirinha"] = int(termo)
@@ -78,6 +80,12 @@ def obter(id_usuario):
 def buscar_por_cpf(cpf):
     return get_db().execute(
         "SELECT id_usuario, nome, ativo FROM usuario WHERE cpf = ?", (cpf,)
+    ).fetchone()
+
+
+def buscar_por_cnpj(cnpj):
+    return get_db().execute(
+        "SELECT id_usuario, nome, ativo FROM usuario WHERE cnpj = ?", (cnpj,)
     ).fetchone()
 
 
@@ -177,11 +185,12 @@ def situacao_para_remover(id_usuario):
 
 def criar(dados):
     db = get_db()
+    dados = {"cnpj": None, "representante": None, **dados}
     with db:
         cursor = db.execute(
             """
-            INSERT INTO usuario (nome, cpf, telefone, tipo_usuario, email, endereco, numero_carteirinha)
-            VALUES (:nome, :cpf, :telefone, :tipo_usuario, :email, :endereco, :numero_carteirinha)
+            INSERT INTO usuario (nome, cpf, cnpj, representante, telefone, tipo_usuario, email, endereco, numero_carteirinha)
+            VALUES (:nome, :cpf, :cnpj, :representante, :telefone, :tipo_usuario, :email, :endereco, :numero_carteirinha)
             """,
             dados,
         )
@@ -194,12 +203,12 @@ def atualizar(id_usuario, dados):
         db.execute(
             """
             UPDATE usuario
-               SET nome = :nome, cpf = :cpf, telefone = :telefone,
+               SET nome = :nome, cpf = :cpf, cnpj = :cnpj, representante = :representante, telefone = :telefone,
                    tipo_usuario = :tipo_usuario, email = :email, endereco = :endereco,
                    numero_carteirinha = :numero_carteirinha
              WHERE id_usuario = :id_usuario
             """,
-            {**dados, "id_usuario": id_usuario},
+            {"cnpj": None, "representante": None, **dados, "id_usuario": id_usuario},
         )
 
 

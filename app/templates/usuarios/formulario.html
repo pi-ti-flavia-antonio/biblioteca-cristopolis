@@ -69,7 +69,8 @@
         <input type="hidden" name="voltar" value="{{ voltar }}">
 
         <div class="form__grid">
-            {{ campo("nome", "Nome completo", obrigatorio=True, tamanho_max=150, foco=not usuario_id) }}
+            {% set instituicao = valores.tipo_usuario == "instituição" %}
+            {{ campo("nome", "Nome da instituição" if instituicao else "Nome completo", obrigatorio=True, tamanho_max=150, foco=not usuario_id) }}
             {% if usuario_id and not pode_gerar %}
             {{ campo("numero_carteirinha", "Número da carteirinha", tamanho_max=9) }}
             {% else %}
@@ -96,9 +97,17 @@
                 {% endif %}
             </fieldset>
             {% endif %}
-            {{ campo("cpf", "CPF", tamanho_max=14, placeholder="000.000.000-00") }}
+            <div data-so-pessoa{% if instituicao %} hidden{% endif %}>
+                {{ campo("cpf", "CPF", tamanho_max=14, placeholder="000.000.000-00") }}
+            </div>
+            <div data-so-instituicao{% if not instituicao %} hidden{% endif %}>
+                {{ campo("cnpj", "CNPJ (opcional)", tamanho_max=18, placeholder="00.000.000/0000-00") }}
+            </div>
             {{ campo("telefone", "Telefone", obrigatorio=True, tamanho_max=15, placeholder="(00) 00000-0000") }}
             {{ campo_select("tipo_usuario", "Tipo de usuário", tipos_usuario) }}
+            <div data-so-instituicao{% if not instituicao %} hidden{% endif %}>
+                {{ campo("representante", "Representante da instituição", tamanho_max=150, ajuda="Servidor da instituição autorizado a fazer empréstimos. Não precisa ser o representante legal.") }}
+            </div>
             {{ campo("email", "E-mail", tipo="email", tamanho_max=150) }}
             {{ campo("endereco", "Endereço", obrigatorio=True, tamanho_max=200) }}
 

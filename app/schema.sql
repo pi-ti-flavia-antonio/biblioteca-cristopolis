@@ -26,7 +26,9 @@ CREATE TABLE IF NOT EXISTS usuario (
     endereco     TEXT,
     tipo_usuario TEXT,
     ativo        INTEGER NOT NULL DEFAULT 1,
-    numero_carteirinha INTEGER
+    numero_carteirinha INTEGER,
+    cnpj          TEXT,
+    representante TEXT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_usuario_cpf ON usuario (cpf) WHERE cpf IS NOT NULL;
