@@ -55,6 +55,20 @@ def periodo():
     pagina = min(max(request.args.get("pagina", 1, type=int), 1), total_paginas)
     lista = emprestimos_repo.listar_por_periodo(data_inicio, data_fim, pagina) if pronto else []
 
+    resumo = (
+        emprestimos_repo.resumo_exemplares_por_periodo(
+            data_inicio,
+            data_fim,
+        )
+        if pronto
+        else {
+            "total_emprestados": 0,
+            "total_devolvidos": 0,
+            "total_pendentes": 0,
+            "total_atrasados": 0,
+        }
+    )
+
     return render_template(
         "relatorios/periodo.html",
         aba="periodo",
@@ -64,6 +78,7 @@ def periodo():
         erros=erros,
         pronto=pronto,
         emprestimos=lista,
+        resumo=resumo,
         total=total,
         pagina=pagina,
         total_paginas=total_paginas,
@@ -94,15 +109,22 @@ def periodo_pdf():
 @relatorios_bp.get("/atraso")
 def atraso():
     total = emprestimos_repo.contar_atrasados()
+    total_exemplares = emprestimos_repo.contar_exemplares_atrasados()
+
     total_paginas = max(math.ceil(total / emprestimos_repo.POR_PAGINA), 1)
     pagina = min(max(request.args.get("pagina", 1, type=int), 1), total_paginas)
-    lista = [_com_dias_atraso(l) for l in emprestimos_repo.listar_atrasados(pagina)]
+
+    lista = [
+        _com_dias_atraso(l)
+        for l in emprestimos_repo.listar_atrasados(pagina)
+    ]
 
     return render_template(
         "relatorios/atraso.html",
         aba="atraso",
         emprestimos=lista,
         total=total,
+        total_exemplares=total_exemplares,
         pagina=pagina,
         total_paginas=total_paginas,
         inicio=(pagina - 1) * emprestimos_repo.POR_PAGINA + 1 if total else 0,

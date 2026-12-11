@@ -9,7 +9,7 @@ from ..usuarios import repository as usuarios_repository
 emprestimos_bp = Blueprint("emprestimos", __name__, url_prefix="/emprestimos")
 
 
-def _formulario(erros=None, id_usuario=None, id_livro=None):
+def _formulario(erros=None, id_usuario=None, id_livro=None, quantidade=1):
     resposta = render_template(
         "emprestimos/formulario.html",
         aba="cadastrar",
@@ -18,6 +18,7 @@ def _formulario(erros=None, id_usuario=None, id_livro=None):
         livro=livros_repository.obter(id_livro) if id_livro else None,
         prazo_dias=repository.PRAZO_PADRAO_DIAS,
         prazo_estendido_dias=repository.PRAZO_ESTENDIDO_DIAS,
+        quantidade=quantidade,
     )
     return resposta, (400 if erros else 200)
 
@@ -60,27 +61,89 @@ def cadastrar():
     id_usuario = request.form.get("id_usuario", type=int)
     id_livro = request.form.get("id_livro", type=int)
 
-    erros = {}
-    if not id_usuario:
-        erros["id_usuario"] = "Selecione o usuário."
-    if not id_livro:
-        erros["id_livro"] = "Selecione o livro."
-    if erros:
-        return _formulario(erros, id_usuario, id_livro)
+    quantidade_texto = request.form.get("quantidade", "1")
 
     try:
-        _, prevista = repository.criar(id_usuario, id_livro)
-    except repository.LivroIndisponivel:
-        erros["id_livro"] = "Este livro não tem exemplares disponíveis no momento."
-        return _formulario(erros, id_usuario, id_livro)
-    except repository.UsuarioComPendencia:
-        erros["id_usuario"] = f"Este usuário já está com {repository.LIMITE_EMPRESTIMOS_POR_PESSOA} livros emprestados e precisa devolver um antes de pegar outro."
-        return _formulario(erros, id_usuario, id_livro)
-    except repository.UsuarioInativo:
-        erros["id_usuario"] = "Este usuário está inativo. Reative o cadastro dele na lista de usuários para registrar empréstimos e reservas."
-        return _formulario(erros, id_usuario, id_livro)
+        quantidade = int(quantidade_texto)
+    except ValueError:
+        quantidade = 0
 
-    flash(f"Empréstimo registrado. Devolução prevista para {prevista.strftime('%d/%m/%Y')}.", "success")
+    erros = {}
+
+    if not id_usuario:
+        erros["id_usuario"] = "Selecione o usuário."
+
+    if not id_livro:
+        erros["id_livro"] = "Selecione o livro."
+
+    if quantidade <= 0:
+        erros["quantidade"] = "Informe uma quantidade válida."
+
+    if erros:
+        return _formulario(
+            erros, id_usuario, id_livro, quantidade
+        )
+
+    try:
+        _, prevista = repository.criar(
+            id_usuario,
+            id_livro,
+            quantidade=quantidade,
+        )
+
+    except repository.QuantidadeInvalida:
+        erros["quantidade"] = (
+            "Informe uma quantidade válida."
+        )
+
+    except repository.LivroIndisponivel:
+        if quantidade == 1:
+            erros["id_livro"] = (
+                "Este livro não tem exemplares disponíveis no momento."
+            )
+        else:
+            erros["id_livro"] = (
+                "Não há exemplares suficientes para a quantidade solicitada."
+            )
+
+    except repository.UsuarioComPendencia:
+        limite = repository.LIMITE_EMPRESTIMOS_POR_PESSOA
+
+        if quantidade == 1:
+            erros["id_usuario"] = (
+                f"Este usuário já está com {limite} livros emprestados "
+                "e precisa devolver um antes de pegar outro."
+            )
+        else:
+            erros["id_usuario"] = (
+                f"A quantidade solicitada ultrapassa o limite de "
+                f"{limite} livros emprestados simultaneamente."
+            )
+
+    except repository.UsuarioInativo:
+        erros["id_usuario"] = (
+            "Este usuário está inativo. Reative o cadastro dele "
+            "na lista de usuários para registrar empréstimos e reservas."
+        )
+
+    if erros:
+        return _formulario(
+            erros, id_usuario, id_livro, quantidade
+        )
+
+    if quantidade == 1:
+        flash(
+            f"Empréstimo registrado. Devolução prevista para "
+            f"{prevista.strftime('%d/%m/%Y')}.",
+            "success",
+        )
+    else:
+        flash(
+            f"Empréstimo de {quantidade} exemplares registrado. "
+            f"Devolução prevista para {prevista.strftime('%d/%m/%Y')}.",
+            "success",
+        )
+
     return redirect(url_for("emprestimos.cadastrar"))
 
 

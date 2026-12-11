@@ -21,6 +21,9 @@
                     <th scope="col">Usuário</th>
                     <th scope="col">Empréstimo</th>
                     <th scope="col">Previsão de devolução</th>
+                    <th scope="col">Emprestados</th>
+                    <th scope="col">Devolvidos</th>
+                    <th scope="col">Pendentes</th>
                     <th scope="col">Status</th>
                 </tr>
             </thead>
@@ -34,19 +37,31 @@
                     <td>{{ emprestimo.usuario_nome }}</td>
                     <td class="table__nowrap">{{ emprestimo.data_emprestimo | data_br }}</td>
                     <td class="table__nowrap">{{ emprestimo.data_devolucao_prevista | data_br }}</td>
+                    <td>{{ emprestimo.quantidade }}</td>
+                    <td>{{ emprestimo.quantidade_devolvida }}</td>
+                    <td>{{ emprestimo.quantidade_pendente }}</td>
                     <td>
                         {% if emprestimo.status == 'devolvido' %}
-                        <span class="badge badge--neutral">Devolvido</span>
+                            <span class="badge badge--neutral">Devolvido</span>
+
                         {% elif emprestimo.atrasado %}
-                        <span class="badge badge--overdue">Atrasado</span>
+                            <span class="badge badge--overdue">Atrasado</span>
+
+                            {% if emprestimo.quantidade_devolvida > 0 %}
+                                <span class="table__subtitle">Devolução parcial</span>
+                            {% endif %}
+
+                        {% elif emprestimo.quantidade_devolvida > 0 %}
+                            <span class="badge">Parcialmente devolvido</span>
+
                         {% else %}
-                        <span class="badge">Ativo</span>
+                            <span class="badge">Ativo</span>
                         {% endif %}
                     </td>
-                </tr>
+                                    </tr>
                 {% else %}
                 <tr>
-                    <td colspan="5" class="table__empty">
+                    <td colspan="8" class="table__empty"></td>
                         {% if termo %}
                         Nenhum empréstimo encontrado para "{{ termo }}".
                         {% else %}

@@ -1,111 +1,476 @@
-# biblioteca-cristopolis
+
+# Biblioteca Municipal de Cristópolis
+
+![Versão](https://img.shields.io/badge/versão-1.2.0-blue)
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![Flask](https://img.shields.io/badge/Backend-Flask-green)
+![SQLite](https://img.shields.io/badge/Banco-SQLite-blue)
+![Testes](https://img.shields.io/badge/Testes-700%20aprovados-brightgreen)
 
 Sistema de gestão de acervo e empréstimos da Biblioteca Municipal de Cristópolis (BA), desenvolvido no Projeto Integrador de Tecnologia da Informação II (UFMS Digital).
 
-O sistema abre como um programa de mesa e funciona sem internet. A conexão só é usada de forma opcional, para buscar os dados de um livro pelo ISBN.
+O sistema funciona como um aplicativo desktop para Windows, com armazenamento local e funcionamento offline. A conexão com a internet é utilizada para consultas por ISBN, recuperação de senha por e-mail e envio de backups ao Google Drive.
+
+**Versão atual: 1.2.0 — dezembro de 2026.**
 
 ## O que o sistema faz
 
-- **Todas as buscas** mostram sugestões enquanto se digita. Escolher uma sugestão faz a busca na hora, e Enter busca o que foi digitado.
-- **Livros:** cadastro, edição, exclusão e consulta por título, autor ou ISBN (sem diferenciar acentos nem maiúsculas). Ao digitar o ISBN, o botão "Buscar dados" preenche título, autor e ano pela Open Library, com o Google Books como segunda tentativa. Sem internet, o cadastro continua manual.
-- **Usuários:** cadastro, edição e busca por nome, CPF (com ou sem pontuação) ou número da carteirinha. Cada usuário pode ter uma foto (JPEG ou PNG, reduzida na tela antes de enviar e guardada no próprio banco, então entra na cópia de segurança), que aparece na lista e na página do usuário. Cada usuário tem um número de carteirinha único: a bibliotecária digita o número dos usuários antigos (de 1 a 11046, faixa reservada) ou deixa o sistema gerar, e os gerados começam em 11047. O CPF é validado pelos dígitos verificadores. O telefone precisa ter um DDD existente e o formato de celular (DDD, 9 e 8 dígitos) ou de fixo (DDD e 8 dígitos); o e-mail, se informado, precisa ter um formato válido. O sistema não confirma que o número ou o e-mail realmente existem.
-- **Excluir, inativar e reativar usuário:** quem está com livro emprestado ou reserva ativa não pode ser excluído nem inativado. Quem nunca teve empréstimo nem reserva pode ser excluído. Quem tem histórico não pode ser excluído, porque os relatórios mostram o nome nos empréstimos antigos, mas pode ser inativado: o cadastro some das buscas de empréstimo e reserva e continua no histórico. Para reativar, o cadastro aparece na lista com o filtro "Mostrar inativos" (ou ao buscar por um nome ou CPF que só existe como inativo), e quem tenta cadastrar o CPF de um inativo recebe a opção de reativá-lo.
-- **Empréstimos:** o usuário e o livro são escolhidos em campos de busca que mostram sugestões enquanto se digita, ignorando acentos. O prazo padrão é de 15 dias, e cada pessoa pode ficar com até 2 livros ao mesmo tempo, sem importar quais. Professores e instituições não têm limite de livros e têm 30 dias para devolver. A instituição se cadastra com o CNPJ (opcional) e o nome de um servidor autorizado a fazer empréstimos. A versão do sistema aparece no menu, e as mudanças estão no [CHANGELOG.md](CHANGELOG.md). Se o usuário ou o livro não existir, há um atalho para cadastrá-lo e voltar ao empréstimo.
-- **Reservas:** reserva de livros sem exemplar disponível, com fila por ordem de chegada. Quando um exemplar volta, só a reserva mais antiga é sinalizada para retirada, com mensagem na devolução, um contador vermelho no menu e na aba Reservas (que some quando a aba é aberta) e um aviso fixo no topo da tela, que continua enquanto a retirada não for registrada, com o telefone e um botão que abre o WhatsApp com a mensagem pronta.
-- **Devoluções:** registro da devolução, com atualização automática do estoque e aviso de atraso.
-- **Relatórios:** empréstimos por período (de até 1 ano), com aviso de geração e exportação em PDF, e lista de empréstimos em atraso.
-- **Confirmação:** cadastrar, salvar alterações, registrar empréstimo, reserva, retirada e devolução, e cancelar uma reserva abrem uma caixa com a pergunta (por exemplo, "Confirmar devolução?") e os botões Sim e Não. Só o Sim grava; Não e a tecla Esc voltam sem alterar nada. Excluir livro ou usuário já tem uma página própria de confirmação.
-- **Painel inicial:** totais do acervo, empréstimos ativos, usuários e empréstimos recentes.
-- **Login:** o sistema tem uma conta só, para a funcionária. Na primeira vez que abre sem conta, pede o nome, o usuário e a senha (mínimo de 8 caracteres), e a senha fica gravada só como hash. Sem entrar, nenhuma página abre. A sessão expira depois de 30 minutos parada, o menu tem "Minha conta" (para mudar o nome, o usuário e a senha) e "Sair", e depois de 5 senhas erradas o login espera 60 segundos. Quem esquece a senha usa "Esqueci minha senha" na tela de entrada: o sistema envia um código de 6 dígitos (válido por 10 minutos, com 5 tentativas) para o e-mail de recuperação cadastrado em "Minha conta". O envio usa um Gmail com senha de aplicativo, configurado uma vez com `python configurar_email.py` (os dados ficam em `email.json`, na pasta de dados, fora do Git). Sem e-mail cadastrado, ou para trocar o usuário, roda-se `python redefinir_senha.py` no computador da biblioteca. O login protege a tela do sistema, não o arquivo `data/biblioteca.db`: quem abrir a pasta do computador consegue ler o banco, então a máquina também precisa de senha no Windows.
+### Livros
+
+- Cadastro, edição, exclusão e consulta de livros.
+- Busca por título, autor ou ISBN, sem diferenciar acentos e letras maiúsculas.
+- Sugestões automáticas durante a digitação.
+- Preenchimento automático de título, autor e ano pela Open Library, com o Google Books como segunda tentativa.
+- Cadastro manual quando não houver conexão com a internet.
+- Controle da quantidade total e disponível de exemplares.
+- Atualização automática da disponibilidade após empréstimos e devoluções.
+
+### Usuários
+
+- Cadastro, edição e consulta de usuários.
+- Busca por nome, CPF, CNPJ, representante da instituição ou número da carteirinha.
+- Cadastro de professores, alunos, responsáveis, membros da comunidade e instituições.
+- Cadastro de instituições com CNPJ opcional e identificação de um representante autorizado a realizar empréstimos.
+- Validação dos dígitos verificadores do CPF e do CNPJ.
+- Suporte ao formato alfanumérico do CNPJ.
+- Exibição mascarada do CPF e do CNPJ nas consultas.
+- Validação do formato de telefone e e-mail, sem confirmar a existência desses contatos.
+- Cadastro de fotos em JPEG ou PNG, armazenadas no próprio banco de dados e incluídas no backup.
+- Número de carteirinha único por usuário.
+- Números de 1 a 11046 reservados para carteirinhas antigas.
+- Geração automática de novas carteirinhas a partir de 11047.
+
+### Exclusão, inativação e reativação de usuários
+
+- Usuários com empréstimos pendentes ou reservas ativas não podem ser excluídos nem inativados.
+- Usuários sem histórico de empréstimos ou reservas podem ser excluídos.
+- Usuários com histórico podem ser inativados, preservando os registros anteriores.
+- Usuários inativos não aparecem nas buscas de empréstimos e reservas.
+- Possibilidade de consultar e reativar usuários inativos.
+- Ao tentar cadastrar o CPF de um usuário inativo, o sistema oferece a opção de reativação.
+
+### Empréstimos
+
+- Seleção de usuários e livros por campos de busca com sugestões automáticas.
+- Registro de múltiplos exemplares de um mesmo título em uma única operação.
+- Seleção da quantidade de exemplares no momento do empréstimo.
+- Validação automática da disponibilidade em estoque.
+- Controle do limite de empréstimos considerando a quantidade de exemplares pendentes.
+- Cálculo automático do prazo de devolução.
+- Consulta das quantidades emprestadas, devolvidas e pendentes.
+- Identificação de empréstimos ativos, parcialmente devolvidos, devolvidos e atrasados.
+- Atalhos para cadastrar usuários ou livros durante o processo de empréstimo.
+
+#### Regras de empréstimo
+
+| Tipo de usuário | Limite de exemplares pendentes | Prazo de devolução |
+|---|---|---|
+| Aluno | 2 | 15 dias |
+| Responsável | 2 | 15 dias |
+| Comunidade | 2 | 15 dias |
+| Professor | Sem limite por usuário | 30 dias |
+| Instituição | Sem limite por usuário | 30 dias |
+| Demais usuários | 2 | 15 dias |
+
+Todos os empréstimos estão sujeitos à disponibilidade de exemplares no acervo.
+
+### Devoluções
+
+- Registro de devoluções individuais, parciais ou definitivas.
+- Seleção da quantidade de exemplares devolvidos.
+- Validação da quantidade informada em relação aos exemplares pendentes.
+- Atualização automática do estoque.
+- Liberação do limite de empréstimos conforme os exemplares são devolvidos.
+- Identificação de devoluções realizadas com atraso.
+- Histórico das operações de devolução armazenado no banco de dados.
+- Encerramento automático do empréstimo quando todos os exemplares forem devolvidos.
+- Janela de confirmação com a quantidade devolvida e a quantidade que permanecerá pendente.
+
+#### Exemplo de devolução parcial
+
+Uma instituição realiza o empréstimo de 15 exemplares de um mesmo título.
+
+| Operação | Emprestados | Devolvidos | Pendentes | Status |
+|---|---:|---:|---:|---|
+| Empréstimo inicial | 15 | 0 | 15 | Ativo |
+| Devolução de 5 exemplares | 15 | 5 | 10 | Parcialmente devolvido |
+| Devolução de 10 exemplares | 15 | 15 | 0 | Devolvido |
+
+Cada devolução atualiza imediatamente a disponibilidade dos exemplares no estoque.
+
+### Reservas
+
+- Reserva de livros sem exemplares disponíveis.
+- Fila de reservas por ordem de chegada.
+- Uma unidade por reserva.
+- Sinalização das reservas disponíveis conforme a quantidade de exemplares em estoque.
+- Integração com devoluções parciais, permitindo sinalizar mais de uma reserva quando houver exemplares disponíveis.
+- Conversão da reserva em empréstimo no momento da retirada.
+- Validação do limite de empréstimos do usuário.
+- Cancelamento de reservas.
+- Contador de novas reservas disponíveis no menu.
+- Aviso de disponibilidade com telefone do usuário.
+- Botão para abrir o WhatsApp com mensagem pronta.
+
+### Relatórios
+
+- Consulta de empréstimos por período de até um ano.
+- Quantidade de exemplares emprestados, devolvidos, pendentes e atrasados.
+- Relatório de exemplares em atraso.
+- Totalização de exemplares por categoria.
+- Identificação de empréstimos parcialmente devolvidos.
+- Exportação de relatórios em PDF.
+- Relatórios com colunas de quantidades emprestadas, devolvidas e pendentes.
+
+Os totais do relatório por período representam a situação atual dos exemplares emprestados dentro do intervalo selecionado.
+
+### Painel inicial
+
+- Total de livros cadastrados.
+- Total de exemplares atualmente emprestados.
+- Quantidade de empréstimos ativos.
+- Total de usuários.
+- Aviso de exemplares em atraso.
+- Lista de empréstimos recentes.
+- Identificação das quantidades pendentes e dos empréstimos parcialmente devolvidos.
+
+### Confirmação de operações
+
+As principais operações apresentam uma janela de confirmação antes de gravar alterações:
+
+- Cadastro e edição de registros.
+- Registro de empréstimos.
+- Registro de reservas.
+- Retirada de exemplares reservados.
+- Devoluções parciais e definitivas.
+- Cancelamento de reservas.
+
+Somente a confirmação positiva grava a operação. O botão Não ou a tecla Esc permite cancelar.
+
+A exclusão de livros e usuários possui uma página própria de confirmação.
+
+### Login e segurança
+
+- Conta de acesso destinada à funcionária responsável pela biblioteca.
+- Cadastro inicial de nome, usuário e senha.
+- Senha com no mínimo oito caracteres.
+- Armazenamento de senhas utilizando hash.
+- Proteção das páginas por autenticação.
+- Proteção dos formulários contra requisições forjadas (CSRF).
+- Expiração da sessão após 30 minutos de inatividade.
+- Bloqueio temporário de 60 segundos após cinco tentativas incorretas de login.
+- Alteração de nome, usuário e senha pela opção Minha conta.
+- Recuperação de senha por e-mail.
+- Código de recuperação de seis dígitos, válido por dez minutos, com limite de cinco tentativas.
+
+O envio de e-mails utiliza uma conta Gmail com senha de aplicativo, configurada por meio de:
+
+```bash
+python configurar_email.py
+```
+
+As configurações ficam armazenadas no arquivo `email.json`, na pasta de dados, fora do Git.
+
+Quando necessário, a redefinição manual da senha pode ser realizada no computador da biblioteca:
+
+```bash
+python redefinir_senha.py
+```
+
+O login protege o acesso à interface do sistema, mas não criptografa o banco de dados local. Por isso, o computador da biblioteca também deve possuir proteção de acesso pelo Windows.
 
 ## Tecnologias
 
-- **Backend:** Python com Flask
-- **Interface:** HTML gerado com templates Jinja e CSS responsivo. O JavaScript se limita a dois trechos: as sugestões enquanto se digita (em todas as barras de busca e nos campos de usuário e livro de empréstimos e reservas) e o aviso de geração do PDF na tela de relatórios
-- **Banco de dados:** SQLite, salvo localmente em `data/biblioteca.db` (ou em `%LOCALAPPDATA%\BibliotecaCristopolis\data` quando o sistema roda como executável)
-- **Janela do sistema:** pywebview, que exibe o sistema como programa, sem barra de endereço
-- **Bibliotecas auxiliares:** requests (busca por ISBN) e reportlab (geração do PDF)
-- **Backup:** cryptography (Fernet) e as bibliotecas do Google para a API do Drive
-- **Executável para Windows:** PyInstaller (opcional, só para gerar o `.exe`)
+| Tecnologia | Finalidade |
+|---|---|
+| Python 3.12 | Linguagem de programação |
+| Flask | Backend e regras de negócio |
+| SQLite | Banco de dados local |
+| HTML e CSS | Interface do sistema |
+| Jinja | Templates HTML |
+| JavaScript | Buscas, confirmações e interações da interface |
+| pywebview | Janela desktop |
+| Requests | Consultas às APIs de livros |
+| ReportLab | Geração de relatórios em PDF |
+| Cryptography | Criptografia dos backups |
+| Google Drive API | Armazenamento de backups na nuvem |
+| PyInstaller | Geração dos executáveis Windows |
+| Pytest | Testes automatizados |
 
 ## Principais decisões de desenvolvimento
 
-- **Flask, SQLite e pywebview:** poucos recursos, nenhum servidor para instalar e funcionamento sem internet, adequado ao único computador da biblioteca e a uma servidora que opera o sistema sozinha.
-- **Uso em computador:** o sistema é pensado para o computador da biblioteca, não para celulares ou tablets. O CSS responsivo ajusta o layout a monitores, notebooks e à janela redimensionada (mínimo de 900 x 600).
-- **Regras de negócio no servidor:** disponibilidade, atraso e bloqueio de um segundo empréstimo são calculados em um só lugar. Uma versão com script no navegador repetia essas regras e foi removida.
-- **Busca de dados por ISBN com APIs REST, opcional:** o protocolo Z39.50 exige uma biblioteca em C e depende de servidores públicos instáveis. Sem internet, o cadastro continua manual.
-- **Busca com sugestões ao digitar no empréstimo:** a lista suspensa com todos os usuários e livros ficava difícil de usar com um acervo grande. As sugestões vêm do servidor, que continua sendo a única fonte das regras, e o CPF aparece mascarado.
-- **Reservas em fila por ordem de chegada:** quando um exemplar volta, só a reserva mais antiga é sinalizada.
-- **Servidor só local:** o Flask aceita conexões apenas do próprio computador (`127.0.0.1`), sem modo de depuração, então o sistema não fica aberto para a rede.
-- **Acessibilidade:** HTML semântico (`nav`, `header`, `main`, um `h1` por página), campos com rótulo, avisos com `role`, item atual do menu marcado e link para pular ao conteúdo.
+- **Arquitetura local:** Flask, SQLite e pywebview permitem executar o sistema sem instalar um servidor externo.
+- **Funcionamento offline:** as operações principais não dependem de internet.
+- **Interface desktop:** o sistema foi desenvolvido para computadores e notebooks, com janela mínima de 900 x 600.
+- **Regras de negócio centralizadas:** disponibilidade, limites de empréstimos, prazos e devoluções são validados no backend.
+- **Empréstimos por quantidade:** múltiplos exemplares de um mesmo título são registrados em uma única operação.
+- **Histórico de devoluções:** cada devolução parcial ou definitiva é registrada separadamente.
+- **Integridade dos dados:** operações de empréstimos e devoluções utilizam transações no banco de dados.
+- **Migração automática:** bancos de versões anteriores são atualizados sem exigir a recriação dos cadastros.
+- **Consulta por ISBN:** integração opcional com APIs REST da Open Library e Google Books.
+- **Buscas dinâmicas:** sugestões fornecidas pelo servidor, com proteção dos dados pessoais.
+- **Reservas:** sinalização por ordem de chegada, considerando os exemplares disponíveis.
+- **Servidor local:** o Flask aceita conexões apenas do próprio computador (`127.0.0.1`), sem modo de depuração.
+- **Acessibilidade:** HTML semântico, campos com rótulos, avisos acessíveis e identificação do item atual do menu.
 
 ## Como instalar e usar
 
-Desenvolvido e testado com Python 3.12 ([python.org](https://www.python.org/downloads/)).
+Desenvolvido e testado com Python 3.12.
+
+### Clonar o repositório
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate
+git clone https://github.com/pi-ti-flavia-antonio/biblioteca-cristopolis.git
+cd biblioteca-cristopolis
+```
+
+### Criar o ambiente virtual
+
+```bash
+python -m venv venv
+```
+
+No Git Bash:
+
+```bash
+source venv/Scripts/activate
+```
+
+No Prompt de Comando do Windows:
+
+```cmd
+venv\Scripts\activate
+```
+
+### Instalar as dependências
+
+```bash
 pip install -r requirements.txt
+```
+
+### Executar o sistema
+
+```bash
 python main.py
 ```
 
-Isso abre a janela do sistema. O banco é criado sozinho na primeira execução.
+O sistema será aberto em uma janela desktop.
 
-### Executável para Windows (opcional)
+O banco de dados é criado automaticamente na primeira execução.
 
-Para rodar sem o Python instalado, o repositório traz as configurações do PyInstaller (`BibliotecaCristopolis.spec` para o sistema e `BackupBiblioteca.spec` para o backup):
+## Executável para Windows
+
+O repositório possui arquivos de configuração do PyInstaller para gerar os executáveis do sistema e do backup.
 
 ```bash
 pip install pyinstaller
-pyinstaller BibliotecaCristopolis.spec
-pyinstaller BackupBiblioteca.spec
 ```
 
-Os executáveis saem em `dist/`, que não vai para o GitHub. **Atenção:** o executável guarda os dados em `%LOCALAPPDATA%\BibliotecaCristopolis\data`, e não na pasta do projeto. Quem já usa o sistema com Python precisa copiar o `biblioteca.db` e a chave de backup para lá antes da primeira abertura, senão começa com um banco vazio. Este caminho ainda precisa de validação em um computador limpo. Os detalhes e as limitações estão na [documentação técnica](docs/BACKUP_E_RESTAURACAO.md#10-executável-para-windows-pyinstaller).
+### Gerar o executável do sistema
 
-## Testes
+```bash
+python -m PyInstaller --noconfirm --clean BibliotecaCristopolis.spec
+```
+
+### Gerar o executável do backup
+
+```bash
+python -m PyInstaller --noconfirm --clean BackupBiblioteca.spec
+```
+
+Os arquivos gerados ficam na pasta `dist/`, que não é enviada ao GitHub.
+
+Quando executado pelo Python, o banco fica em:
+
+```text
+data/biblioteca.db
+```
+
+Quando executado como aplicativo Windows, os dados ficam em:
+
+```text
+%LOCALAPPDATA%\BibliotecaCristopolis\data
+```
+
+Ao migrar uma instalação que utiliza Python para o executável, é necessário preservar o banco de dados e os demais arquivos de configuração e backup.
+
+Consulte a documentação técnica antes de realizar a migração.
+
+## Atualização de instalações existentes
+
+A versão 1.2.0 possui migrações automáticas para bancos de versões anteriores.
+
+As migrações incluem:
+
+- Adição da quantidade de exemplares emprestados.
+- Adição da quantidade de exemplares devolvidos.
+- Criação da tabela de histórico de devoluções.
+- Conversão dos empréstimos antigos para registros de um exemplar.
+- Preservação dos identificadores e registros existentes.
+- Recuperação do histórico de devoluções antigas quando a data original estiver disponível.
+- Preservação das devoluções parciais ao reabrir o sistema.
+
+A versão interna da estrutura do banco é controlada pelo `PRAGMA user_version`.
+
+### Cuidados antes da atualização
+
+1. Fechar o sistema.
+2. Realizar uma cópia de segurança dos dados.
+3. Preservar a chave de criptografia e as configurações de backup.
+4. Validar a migração utilizando uma cópia do banco existente.
+5. Substituir os arquivos do aplicativo pela nova versão.
+6. Abrir o sistema para executar a migração automática.
+7. Conferir os cadastros, empréstimos, devoluções e estoque.
+8. Verificar o funcionamento da rotina de backup.
+
+Nunca substituir o banco de produção pelo banco utilizado durante o desenvolvimento.
+
+## Testes automatizados
+
+A versão 1.2.0 possui 700 testes automatizados aprovados.
+
+| Grupo de testes | Quantidade |
+|---|---:|
+| Testes existentes | 645 |
+| Empréstimos múltiplos e devoluções parciais | 29 |
+| Migração do banco de dados | 15 |
+| Integração com reservas | 6 |
+| Recuperação do histórico de devoluções | 5 |
+| **Total** | **700** |
+
+### Executar os testes
 
 ```bash
 pip install -r requirements-dev.txt
-pytest
+python -m pytest -q
 ```
 
-Os testes usam um banco temporário, então não mexem nos dados de `data/`.
+Os testes abrangem:
+
+- Autenticação e segurança.
+- Cadastro e consulta de livros.
+- Cadastro e gerenciamento de usuários.
+- Validação de documentos.
+- Empréstimos individuais e múltiplos.
+- Limites de empréstimos.
+- Controle de estoque.
+- Devoluções parciais e definitivas.
+- Histórico de devoluções.
+- Reservas e retiradas.
+- Relatórios.
+- Migração de bancos antigos.
+- Integridade do banco de dados.
+- Backup e recuperação.
+
+Os testes utilizam bancos temporários e não modificam os dados existentes na pasta `data/`.
 
 ## Organização do código
 
-- `main.py`: sobe o Flask em segundo plano e abre a janela do sistema
-- `caminhos.py`: define a pasta de dados e o caminho do banco, conforme o sistema rode com Python ou como executável
-- `app/__init__.py`: cria o app, configura o banco e registra os módulos
-- `app/schema.sql`: tabelas do banco, seguindo o Diagrama Entidade-Relacionamento do projeto
-- `app/security.py`: proteção contra requisições forjadas (token CSRF) em todos os formulários
-- `app/texto.py`: funções de apoio (busca sem acento, validação de CPF, formatação de datas)
-- `app/livros/`, `app/usuarios/`, `app/emprestimos/`, `app/devolucoes/`, `app/relatorios/`: um módulo para cada área do sistema. Quando o módulo é maior, ele se divide em `routes.py` (recebe as requisições), `validacao.py` (confere os campos) e `repository.py` (fala com o banco)
-- `app/templates/`: páginas HTML (`base.html` tem o menu lateral, as demais herdam dele)
-- `app/static/css/style.css`: estilos do sistema, com ajustes para telas menores
-- `tests/`: testes automatizados de cada módulo
-- `backup.py`, `criptografia.py`, `drive_backup.py`, `controle_backups.py`, `restaurar_drive.py`: backup criptografado, envio ao Google Drive e restauração (veja a seção Backup e recuperação)
-- `backup_main.py` e os arquivos `.spec`: geração dos executáveis para Windows
+```text
+biblioteca-cristopolis/
+├── app/
+│   ├── devolucoes/
+│   ├── emprestimos/
+│   ├── livros/
+│   ├── relatorios/
+│   ├── usuarios/
+│   ├── static/
+│   ├── templates/
+│   ├── __init__.py
+│   ├── database.py
+│   ├── routes.py
+│   ├── schema.sql
+│   ├── security.py
+│   ├── texto.py
+│   └── versao.py
+├── assets/
+├── docs/
+├── scripts/
+├── tests/
+├── main.py
+├── caminhos.py
+├── backup.py
+├── backup_main.py
+├── criptografia.py
+├── drive_backup.py
+├── controle_backups.py
+├── restaurar_drive.py
+├── BibliotecaCristopolis.spec
+├── BackupBiblioteca.spec
+├── requirements.txt
+├── requirements-dev.txt
+├── CHANGELOG.md
+└── README.md
+```
 
+### Principais componentes
+
+- `main.py`: inicializa o Flask e abre a janela desktop.
+- `caminhos.py`: define os caminhos dos dados conforme o modo de execução.
+- `app/__init__.py`: configura a aplicação e registra os módulos.
+- `app/database.py`: conexão, inicialização e migração do banco.
+- `app/schema.sql`: estrutura das tabelas e índices.
+- `app/security.py`: proteção dos formulários.
+- `app/texto.py`: funções auxiliares de validação e formatação.
+- `app/versao.py`: versão atual do sistema.
+- `routes.py`: tratamento das requisições.
+- `repository.py`: acesso ao banco de dados.
+- `validacao.py`: validação dos dados.
+- `app/templates/`: páginas HTML.
+- `app/static/`: arquivos CSS e JavaScript.
+- `tests/`: testes automatizados.
+- `docs/`: documentação técnica, diagramas e manual do usuário.
 
 ## Backup e recuperação
 
-O sistema possui uma rotina de backup automático do banco de
-dados SQLite, com criptografia Fernet e armazenamento no Google Drive.
+O sistema possui uma rotina de backup automático do banco de dados SQLite, utilizando criptografia Fernet e armazenamento no Google Drive.
 
 A implementação inclui:
+
 - Criação e verificação de backups.
+- Verificação da integridade do banco.
 - Criptografia dos arquivos.
 - Integração com a Google Drive API.
 - Reenvio após falhas de conexão.
-- Envio para uma pasta definida do Drive, indicada pela variável de ambiente `BIBLIOTECA_DRIVE_FOLDER_ID`. **Sem ela o envio é recusado**: o backup criptografado fica pendente no computador e a execução termina com falha.
-- Retenção de até 7 backups locais já enviados.
-- Execução automática pelo Agendador de Tarefas do Windows, com o Python do projeto ou com o `BackupBiblioteca.exe`.
-- Procedimentos de recuperação e testes de integridade.
+- Retenção de até sete backups locais já enviados.
+- Execução automática pelo Agendador de Tarefas do Windows.
+- Execução pelo Python ou pelo `BackupBiblioteca.exe`.
+- Procedimentos de recuperação e testes de restauração.
 
-O arquivo de credenciais do Google, o token, a chave de criptografia e os bancos não vão para o GitHub (estão no `.gitignore`).
+A pasta de destino no Google Drive é definida pela variável de ambiente:
 
-Para informações sobre instalação, bibliotecas, APIs, configuração
-e restauração, consulte a
-[documentação técnica de backup](docs/BACKUP_E_RESTAURACAO.md).
+```text
+BIBLIOTECA_DRIVE_FOLDER_ID
+```
+
+Sem essa configuração, o envio é recusado, o backup criptografado permanece pendente no computador e a execução termina com falha.
+
+As credenciais do Google, os tokens de acesso, as chaves de criptografia e os bancos de dados não são enviados ao GitHub.
+
+Para informações sobre configuração, instalação e restauração, consulte a documentação técnica.
+
+## Documentação
+
+- [Histórico de versões](CHANGELOG.md)
+- [Backup e restauração](docs/BACKUP_E_RESTAURACAO.md)
+- [Manual do usuário](docs/manual/Manual_do_Usuario.pdf)
+- [Configuração de e-mail para recuperação de senha](docs/tutorial_email_recuperacao.pdf)
+- [Diagrama Entidade-Relacionamento](docs/banco/diagrama_er.png)
+- [Diagramas do sistema](docs/diagramas/)
+
+## Desenvolvimento
+
+Projeto desenvolvido para a Biblioteca Municipal de Cristópolis (BA), no curso de Tecnologia da Informação da Universidade Federal de Mato Grosso do Sul (UFMS Digital).
+
+### Desenvolvedores
+
+- Antonio do Nascimento de Souza
+- Flávia Fogaça
+
+## Situação do projeto
+
+Sistema em uso na Biblioteca Municipal de Cristópolis desde novembro de 2026.
+
+A versão 1.2.0 adiciona suporte a empréstimos de múltiplos exemplares, devoluções parciais, histórico de devoluções e melhorias no controle de estoque, reservas e relatórios.
+
+A atualização da instalação existente deve ser realizada após a validação da migração com uma cópia do banco de produção.

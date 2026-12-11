@@ -38,6 +38,39 @@
                 <a class="link-action" href="{{ url_for('livros.cadastrar', voltar='emprestimo') }}">Clique aqui para cadastrá-lo</a>.
             </p>
             {% endcall %}
+                        <div class="field">
+                <label for="quantidade" class="field__label">
+                    Quantidade de exemplares
+                </label>
+
+                <input
+                    type="number"
+                    id="quantidade"
+                    name="quantidade"
+                    class="field__input"
+                    min="1"
+                    step="1"
+                    value="{{ quantidade | default(1) }}"
+                    required
+                >
+
+                {% if erros.quantidade %}
+                    <p class="field__error" role="alert">
+                        {{ erros.quantidade }}
+                    </p>
+                {% endif %}
+
+                <p class="field__hint">
+                    Informe quantos exemplares deste livro
+                    serão emprestados.
+                </p>
+
+                <p class="field__hint">
+                    Usuários comuns podem ter até 2 exemplares
+                    emprestados simultaneamente. Professores e
+                    instituições não possuem esse limite.
+                </p>
+            </div>
         </div>
 
         <p class="panel__text">O prazo de devolução é de {{ prazo_dias }} dias a partir de hoje. Para professores e instituições, é de {{ prazo_estendido_dias }} dias. A data é calculada automaticamente ao confirmar.</p>

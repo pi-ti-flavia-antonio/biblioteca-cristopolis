@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 {% from "_componentes.html" import barra_busca, campo_escolha %}
 
@@ -19,8 +20,11 @@
                     <th scope="col">Usuário</th>
                     <th scope="col">Empréstimo</th>
                     <th scope="col">Previsão de devolução</th>
+                    <th scope="col">Emprestados</th>
+                    <th scope="col">Devolvidos</th>
+                    <th scope="col">Pendentes</th>
                     <th scope="col">Status</th>
-                    <th scope="col"><span class="visually-hidden">Ação</span></th>
+                    <th scope="col">Devolução</th>
                 </tr>
             </thead>
             <tbody>
@@ -30,26 +34,77 @@
                         <span class="table__title">{{ emprestimo.livro_titulo }}</span>
                         <span class="table__subtitle">{{ emprestimo.livro_autor }}</span>
                     </td>
+
                     <td>{{ emprestimo.usuario_nome }}</td>
+
                     <td class="table__nowrap">{{ emprestimo.data_emprestimo | data_br }}</td>
+
                     <td class="table__nowrap">{{ emprestimo.data_devolucao_prevista | data_br }}</td>
+
+                    <td>{{ emprestimo.quantidade }}</td>
+
+                    <td>{{ emprestimo.quantidade_devolvida }}</td>
+
+                    <td>{{ emprestimo.quantidade_pendente }}</td>
+
                     <td>
                         {% if emprestimo.atrasado %}
-                        <span class="badge badge--overdue">Atrasado</span>
+                            <span class="badge badge--overdue">Atrasado</span>
+
+                            {% if emprestimo.quantidade_devolvida > 0 %}
+                                <span class="table__subtitle">Devolução parcial</span>
+                            {% endif %}
+
+                        {% elif emprestimo.quantidade_devolvida > 0 %}
+                            <span class="badge">Parcialmente devolvido</span>
+
                         {% else %}
-                        <span class="badge">Ativo</span>
+                            <span class="badge">Ativo</span>
                         {% endif %}
                     </td>
+
                     <td class="table__actions">
-                        <form method="post" action="{{ url_for('devolucoes.registrar', id_emprestimo=emprestimo.id_emprestimo) }}" data-confirmar="Confirmar devolução?" data-confirmar-detalhe="{{ emprestimo.livro_titulo }}, devolvido por {{ emprestimo.usuario_nome }}.">
+                        <form method="post"
+                            action="{{ url_for('devolucoes.registrar', id_emprestimo=emprestimo.id_emprestimo) }}"
+                            data-confirmar="Confirmar devolução?"
+                            data-confirmar-detalhe="{{ emprestimo.livro_titulo }}, devolvido por {{ emprestimo.usuario_nome }}."
+                            data-devolucao-pendentes="{{ emprestimo.quantidade_pendente }}">
+
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                            {% if emprestimo.quantidade_pendente > 1 %}
+
+                                <div class="field">
+                                    <label for="quantidade-{{ emprestimo.id_emprestimo }}">Quantidade a devolver</label>
+
+                                    <input type="number"
+                                        id="quantidade-{{ emprestimo.id_emprestimo }}"
+                                        name="quantidade"
+                                        class="input"
+                                        min="1"
+                                        max="{{ emprestimo.quantidade_pendente }}"
+                                        step="1"
+                                        value="1"
+                                        required>
+
+                                    <span class="field__hint">Máximo: {{ emprestimo.quantidade_pendente }}</span>
+                                </div>
+
+                            {% else %}
+
+                                <input type="hidden" name="quantidade" value="1">
+
+                            {% endif %}
+
                             <button type="submit" class="button button--primary button--small">Registrar devolução</button>
+
                         </form>
                     </td>
                 </tr>
+
                 {% else %}
                 <tr>
-                    <td colspan="6" class="table__empty">
+                    <td colspan="9" class="table__empty">
                         {% if termo %}
                         Nenhum empréstimo ativo encontrado para "{{ termo }}".
                         {% else %}
@@ -65,14 +120,18 @@
     {% if total > 0 %}
     <div class="pagination">
         <span>Mostrando {{ inicio }} a {{ fim }} de {{ total }}</span>
+
         {% if total_paginas > 1 %}
         <div class="pagination__links">
+
             {% if pagina > 1 %}
             <a class="button button--secondary button--small" href="{{ url_for('devolucoes.consultar', q=termo or None, pagina=pagina - 1) }}">Anterior</a>
             {% endif %}
+
             {% if pagina < total_paginas %}
             <a class="button button--secondary button--small" href="{{ url_for('devolucoes.consultar', q=termo or None, pagina=pagina + 1) }}">Próxima</a>
             {% endif %}
+
         </div>
         {% endif %}
     </div>

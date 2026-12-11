@@ -30,7 +30,8 @@ _SELECT_LIVROS = """
       FROM livro l
       LEFT JOIN categoria c ON c.id_categoria = l.id_categoria
       LEFT JOIN (
-            SELECT id_livro, COUNT(*) AS ativos
+            SELECT id_livro,
+                   SUM(quantidade - quantidade_devolvida) AS ativos
               FROM emprestimo
              WHERE status = 'ativo'
           GROUP BY id_livro

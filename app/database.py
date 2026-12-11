@@ -34,6 +34,12 @@ def _atualizar_bancos_antigos(db):
         ("usuario", "numero_carteirinha", "INTEGER"),
         ("usuario", "cnpj", "TEXT"),
         ("usuario", "representante", "TEXT"),
+        ("emprestimo", "quantidade",
+        "INTEGER NOT NULL DEFAULT 1 CHECK (quantidade > 0)"),
+
+        ("emprestimo", "quantidade_devolvida",
+        "INTEGER NOT NULL DEFAULT 0 CHECK "
+        "(quantidade_devolvida >= 0 AND quantidade_devolvida <= quantidade)"),
     )
     for tabela, coluna, definicao in novas_colunas:
         colunas = {linha["name"] for linha in db.execute(f"PRAGMA table_info({tabela})")}
@@ -62,6 +68,50 @@ def _atualizar_bancos_antigos(db):
                 "AND id_usuario NOT IN (SELECT id_usuario FROM usuario WHERE tipo_usuario IN ('professor', 'instituição'))"
             )
             db.execute("PRAGMA user_version = 1")
+    # Migração para empréstimos com múltiplos exemplares.
+    if db.execute("PRAGMA user_version").fetchone()[0] < 2:
+        with db:
+            db.execute(
+                """
+                UPDATE emprestimo
+                SET quantidade_devolvida = quantidade
+                WHERE status = 'devolvido'
+                """
+            )
+
+            db.execute("PRAGMA user_version = 2")
+
+    # Recupera o histórico de devoluções dos empréstimos antigos.
+    if db.execute("PRAGMA user_version").fetchone()[0] < 3:
+        with db:
+            db.execute(
+                """
+                INSERT INTO devolucao_emprestimo (
+                    id_emprestimo,
+                    data_devolucao,
+                    quantidade,
+                    id_funcionario
+                )
+                SELECT
+                    emp.id_emprestimo,
+                    emp.data_devolucao_real,
+                    emp.quantidade_devolvida,
+                    NULL
+                FROM emprestimo AS emp
+                WHERE emp.status = 'devolvido'
+                  AND emp.quantidade = 1
+                  AND emp.quantidade_devolvida = 1
+                  AND emp.data_devolucao_real IS NOT NULL
+                  AND TRIM(emp.data_devolucao_real) <> ''
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM devolucao_emprestimo AS dev
+                      WHERE dev.id_emprestimo = emp.id_emprestimo
+                  )
+                """
+            )
+
+            db.execute("PRAGMA user_version = 3")
 
 
 def init_db():

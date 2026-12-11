@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block titulo %}Empréstimos por período | Biblioteca Cristópolis{% endblock %}
@@ -16,11 +17,13 @@
             <input id="inicio" class="input{% if erros.data_inicio %} input--error{% endif %}" type="date" name="inicio" value="{{ data_inicio }}" max="{{ hoje }}">
             {% if erros.data_inicio %}<p class="field__error">{{ erros.data_inicio }}</p>{% endif %}
         </div>
+
         <div class="field">
             <label for="fim">Até</label>
             <input id="fim" class="input{% if erros.data_fim %} input--error{% endif %}" type="date" name="fim" value="{{ data_fim }}" max="{{ hoje }}">
             {% if erros.data_fim %}<p class="field__error">{{ erros.data_fim }}</p>{% endif %}
         </div>
+
         <button class="button button--primary" type="submit">Gerar relatório</button>
     </form>
 
@@ -37,13 +40,42 @@
         </span>
         <a class="button button--primary button--small" href="{{ url_for('relatorios.periodo_pdf', inicio=data_inicio, fim=data_fim) }}">Baixar PDF</a>
     </div>
+
     {% elif erros %}
     <p class="panel__text">Corrija o período acima para gerar o relatório.</p>
+
     {% else %}
     <p class="panel__text">Escolha o período, de até 1 ano, e clique em Gerar relatório.</p>
     {% endif %}
 
     {% if pronto %}
+
+    <!-- Resumo dos exemplares -->
+
+    <section class="stats" aria-label="Resumo dos exemplares">
+        <article class="stat-card">
+            <span class="stat-card__label">Exemplares emprestados</span>
+            <span class="stat-card__value">{{ resumo.total_emprestados }}</span>
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-card__label">Exemplares devolvidos</span>
+            <span class="stat-card__value">{{ resumo.total_devolvidos }}</span>
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-card__label">Exemplares pendentes</span>
+            <span class="stat-card__value">{{ resumo.total_pendentes }}</span>
+            <span class="table__subtitle">{{ resumo.total_atrasados }} em atraso</span>
+        </article>
+    </section>
+
+    <p class="panel__text">
+        Situação atual dos exemplares emprestados no período selecionado.
+    </p>
+
+    <!-- Tabela de empréstimos -->
+
     <div class="table-wrapper">
         <table class="table">
             <thead>
@@ -51,9 +83,13 @@
                     <th scope="col">Livro</th>
                     <th scope="col">Usuário</th>
                     <th scope="col">Empréstimo</th>
+                    <th scope="col">Emprestados</th>
+                    <th scope="col">Devolvidos</th>
+                    <th scope="col">Pendentes</th>
                     <th scope="col">Status</th>
                 </tr>
             </thead>
+
             <tbody>
                 {% for emprestimo in emprestimos %}
                 <tr>
@@ -61,43 +97,70 @@
                         <span class="table__title">{{ emprestimo.livro_titulo }}</span>
                         <span class="table__subtitle">{{ emprestimo.livro_autor }}</span>
                     </td>
+
                     <td>{{ emprestimo.usuario_nome }}</td>
+
                     <td class="table__nowrap">{{ emprestimo.data_emprestimo | data_br }}</td>
+
+                    <td>{{ emprestimo.quantidade }}</td>
+
+                    <td>{{ emprestimo.quantidade_devolvida }}</td>
+
+                    <td>{{ emprestimo.quantidade_pendente }}</td>
+
                     <td>
                         {% if emprestimo.status == 'devolvido' %}
                         <span class="badge badge--neutral">Devolvido</span>
+
                         {% elif emprestimo.atrasado %}
                         <span class="badge badge--overdue">Atrasado</span>
+
+                            {% if emprestimo.quantidade_devolvida > 0 %}
+                            <span class="table__subtitle">Devolução parcial</span>
+                            {% endif %}
+
+                        {% elif emprestimo.quantidade_devolvida > 0 %}
+                        <span class="badge">Parcialmente devolvido</span>
+
                         {% else %}
                         <span class="badge">Ativo</span>
                         {% endif %}
                     </td>
                 </tr>
+
                 {% else %}
                 <tr>
-                    <td colspan="4" class="table__empty">Nenhum empréstimo registrado nesse período.</td>
+                    <td colspan="7" class="table__empty">Nenhum empréstimo registrado nesse período.</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+
     {% endif %}
+
+    <!-- Paginação -->
 
     {% if pronto and total > 0 %}
     <div class="pagination">
         <span>Mostrando {{ inicio }} a {{ fim }} de {{ total }}</span>
+
         {% if total_paginas > 1 %}
         <div class="pagination__links">
+
             {% if pagina > 1 %}
             <a class="button button--secondary button--small" href="{{ url_for('relatorios.periodo', inicio=data_inicio, fim=data_fim, pagina=pagina - 1) }}">Anterior</a>
             {% endif %}
+
             {% if pagina < total_paginas %}
             <a class="button button--secondary button--small" href="{{ url_for('relatorios.periodo', inicio=data_inicio, fim=data_fim, pagina=pagina + 1) }}">Próxima</a>
             {% endif %}
+
         </div>
         {% endif %}
     </div>
     {% endif %}
+
 </section>
 
 <script>
@@ -105,14 +168,18 @@
     var form = document.getElementById("form-periodo");
     var aviso = document.getElementById("aviso-gerando");
     if (!form || !aviso) return;
+
     form.addEventListener("submit", function (evento) {
         if (form.dataset.enviando || !form.elements["inicio"].value || !form.elements["fim"].value) return;
+
         evento.preventDefault();
         form.dataset.enviando = "1";
         aviso.hidden = false;
         form.querySelector("button[type=submit]").disabled = true;
+
         setTimeout(function () { form.submit(); }, 700);
     });
 })();
 </script>
+
 {% endblock %}

@@ -157,10 +157,23 @@ def contar_emprestimos(id_usuario):
 
 
 def contar_pendencias(id_usuario):
-    """Empréstimos em aberto mais reservas ativas."""
+    """Exemplares ainda emprestados mais reservas ativas."""
     return get_db().execute(
-        "SELECT (SELECT COUNT(*) FROM emprestimo WHERE id_usuario = :u AND status = 'ativo')"
-        " + (SELECT COUNT(*) FROM reserva WHERE id_usuario = :u AND status = 'ativa')",
+        """
+        SELECT (
+            SELECT COALESCE(
+                SUM(quantidade - quantidade_devolvida), 0
+            )
+            FROM emprestimo
+            WHERE id_usuario = :u
+              AND status = 'ativo'
+        ) + (
+            SELECT COUNT(*)
+            FROM reserva
+            WHERE id_usuario = :u
+              AND status = 'ativa'
+        )
+        """,
         {"u": id_usuario},
     ).fetchone()[0]
 

@@ -4,10 +4,12 @@
 {% block pagina_titulo %}Painel{% endblock %}
 
 {% block topbar_extra %}
-{% if atrasados > 0 %}
-<div class="topbar__alert" title="Empréstimos em atraso">
+{% if total_exemplares_atrasados > 0 %}
+<div class="topbar__alert" title="Exemplares em atraso">
     <span aria-hidden="true">⚠️</span>
-    <span>{{ atrasados }} em atraso</span>
+    <span>
+        {{ total_exemplares_atrasados }} em atraso
+    </span>
 </div>
 {% endif %}
 {% endblock %}
@@ -18,10 +20,17 @@
         <span class="stat-card__label">Livros no acervo</span>
         <span class="stat-card__value">{{ total_livros }}</span>
     </article>
+
     <article class="stat-card">
-        <span class="stat-card__label">Empréstimos ativos</span>
-        <span class="stat-card__value">{{ total_emprestimos_ativos }}</span>
+        <span class="stat-card__label">Exemplares emprestados</span>
+        <span class="stat-card__value">
+            {{ total_exemplares_ativos }}
+        </span>
+        <span class="table__subtitle">
+            {{ total_emprestimos_ativos }} empréstimos ativos
+        </span>
     </article>
+
     <article class="stat-card">
         <span class="stat-card__label">Usuários cadastrados</span>
         <span class="stat-card__value">{{ total_usuarios }}</span>
@@ -32,7 +41,7 @@
     <section class="panel" aria-labelledby="loans-heading">
         <div class="panel__header">
             <h2 id="loans-heading">Empréstimos recentes</h2>
-            <a href="#" class="panel__link">Ver todos</a>
+            <a href="{{ url_for('emprestimos.consultar') }}" class="panel__link">Ver todos</a>
         </div>
 
         <div class="table-wrapper">
@@ -42,6 +51,7 @@
                         <th scope="col">Livro</th>
                         <th scope="col">Usuário</th>
                         <th scope="col">Previsão de devolução</th>
+                        <th scope="col">Pendentes</th>
                         <th scope="col">Status</th>
                     </tr>
                 </thead>
@@ -54,17 +64,26 @@
                         </td>
                         <td>{{ emprestimo.usuario_nome }}</td>
                         <td>{{ emprestimo.data_prevista }}</td>
+                        <td>{{ emprestimo.quantidade_pendente }}</td>
                         <td>
                             {% if emprestimo.atrasado %}
-                            <span class="badge badge--overdue">Atrasado</span>
+                                <span class="badge badge--overdue">Atrasado</span>
+
+                                {% if emprestimo.quantidade_devolvida > 0 %}
+                                    <span class="table__subtitle">Devolução parcial</span>
+                                {% endif %}
+
+                            {% elif emprestimo.quantidade_devolvida > 0 %}
+                                <span class="badge">Parcialmente devolvido</span>
+
                             {% else %}
-                            <span class="badge">Ativo</span>
+                                <span class="badge">Ativo</span>
                             {% endif %}
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="4" class="table__empty">Nenhum empréstimo registrado ainda.</td>
+                        <td colspan="5" class="table__empty">Nenhum empréstimo ativo no momento.</td>
                     </tr>
                     {% endfor %}
                 </tbody>

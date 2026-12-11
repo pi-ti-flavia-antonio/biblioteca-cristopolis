@@ -58,16 +58,36 @@ CREATE TABLE IF NOT EXISTS funcionario (
 
 CREATE TABLE IF NOT EXISTS emprestimo (
     id_emprestimo           INTEGER PRIMARY KEY AUTOINCREMENT,
-    data_emprestimo         TEXT    NOT NULL,
-    data_devolucao_prevista TEXT    NOT NULL,
+    data_emprestimo         TEXT NOT NULL,
+    data_devolucao_prevista TEXT NOT NULL,
     data_devolucao_real     TEXT,
-    status                  TEXT    NOT NULL DEFAULT 'ativo' CHECK (status IN ('ativo', 'devolvido')),
+    status                  TEXT NOT NULL DEFAULT 'ativo'
+                            CHECK (status IN ('ativo', 'devolvido')),
     id_usuario              INTEGER NOT NULL REFERENCES usuario (id_usuario),
     id_livro                INTEGER NOT NULL REFERENCES livro (id_livro) ON DELETE RESTRICT,
-    id_funcionario          INTEGER REFERENCES funcionario (id_funcionario)
+    id_funcionario          INTEGER REFERENCES funcionario (id_funcionario),
+    quantidade              INTEGER NOT NULL DEFAULT 1
+                            CHECK (quantidade > 0),
+    quantidade_devolvida    INTEGER NOT NULL DEFAULT 0
+                            CHECK (
+                                quantidade_devolvida >= 0
+                                AND quantidade_devolvida <= quantidade
+                            )
 );
 
 CREATE INDEX IF NOT EXISTS ix_emprestimo_livro_status ON emprestimo (id_livro, status);
+
+CREATE TABLE IF NOT EXISTS devolucao_emprestimo (
+    id_devolucao INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_emprestimo INTEGER NOT NULL
+        REFERENCES emprestimo (id_emprestimo) ON DELETE RESTRICT,
+    data_devolucao TEXT NOT NULL,
+    quantidade INTEGER NOT NULL CHECK (quantidade > 0),
+    id_funcionario INTEGER REFERENCES funcionario (id_funcionario)
+);
+
+CREATE INDEX IF NOT EXISTS ix_devolucao_emprestimo
+ON devolucao_emprestimo (id_emprestimo);
 
 CREATE TABLE IF NOT EXISTS reserva (
     id_reserva   INTEGER PRIMARY KEY AUTOINCREMENT,
